@@ -22,7 +22,7 @@ const initialState = {
 export const getUserAlerts = createAsyncThunk(
   "alert/getUserAlerts",
   async () => {
-    const url = `${liveServer}/alert`;
+    const url = `${devServer}/alert`;
     try {
       const accessToken = getAccessToken();
       const response = await axios.get(url, {
@@ -35,11 +35,11 @@ export const getUserAlerts = createAsyncThunk(
     } catch (error) {
       sendError(error);
     }
-  }
+  },
 );
 
 export const getAlert = createAsyncThunk("alert/getAlert", async (id) => {
-  const url = `${liveServer}/alert/${id}`;
+  const url = `${devServer}/alert/${id}`;
   try {
     const accessToken = getAccessToken();
     const response = await axios.get(url, {
@@ -55,7 +55,7 @@ export const getAlert = createAsyncThunk("alert/getAlert", async (id) => {
 });
 
 export const updateAlert = createAsyncThunk("alert/updateAlert", async (id) => {
-  const url = `${liveServer}/alert/${id}`;
+  const url = `${devServer}/alert/${id}`;
   try {
     const accessToken = getAccessToken();
     const response = await axios.put(
@@ -66,7 +66,7 @@ export const updateAlert = createAsyncThunk("alert/updateAlert", async (id) => {
           "Content-Type": "application/json",
           Authorization: `Bearer ${accessToken}`,
         },
-      }
+      },
     );
     console.log(response.data);
     return response.data;

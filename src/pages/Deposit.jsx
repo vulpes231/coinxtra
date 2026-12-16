@@ -1,23 +1,22 @@
 import React, { useEffect, useState } from "react";
 import { Deposithistory, Sidebar } from "../components";
+
 import { TbPigMoney } from "react-icons/tb";
 import { IoWalletOutline } from "react-icons/io5";
+import {
+  MdContentCopy,
+  MdCheckCircle,
+  MdInfoOutline,
+  MdCurrencyBitcoin,
+} from "react-icons/md";
+
 import { getAccessToken } from "../utils/utils";
 import { useDispatch, useSelector } from "react-redux";
+
 import { getUser } from "../features/userSlice";
 import { getUserWallet } from "../features/walletSlice";
 import { getBtcData } from "../features/coinSlice";
-import { depositFunds } from "../features/trnxSlice";
-
-const styler = {
-  input:
-    "border outline-none focus:border-none focus:outline-yellow-500 p-2 placeholder:text-sm placeholder:font-thin",
-  div: "flex flex-col gap-1",
-  label: "capitalize font-medium text-sm",
-  para: " capitalize px-1",
-  span: "flex items-center gap-1",
-  icon: "w-10 h-10 p-1.5 rounded-full",
-};
+import { depositFunds, resetDeposit } from "../features/trnxSlice";
 
 const Deposit = () => {
   const dispatch = useDispatch();
@@ -27,61 +26,93 @@ const Deposit = () => {
   const { userWallet } = useSelector((state) => state.wallet);
   const { btcData } = useSelector((state) => state.coin);
 
-  const [form, setForm] = useState({
-    amount: "",
-  });
+  const { depositLoading, depositError, depositSuccess } = useSelector(
+    (state) => state.trnx,
+  );
 
+  const [activeWallet, setActiveWallet] = useState({});
+  const [error, setError] = useState("");
+  const [form, setForm] = useState({ amount: "" });
   const [copy, setCopy] = useState(false);
 
-  const fee = 0.024 * form.amount || `0.00`;
+  const btcRate = Number(btcData?.bitcoin?.usd);
+  const amount = Number(form.amount);
+
+  const coinAmount = amount > 0 && btcRate > 0 ? amount / btcRate : 0;
+
+  const availableBalance = Number(activeWallet?.balance?.available) || 0;
+
+  const formattedBalance = new Intl.NumberFormat("en-US", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format(availableBalance);
+
+  const formattedCoinAmount = coinAmount.toFixed(8);
+
+  const depositAddress = activeWallet?.coin?.depositAddress || "";
 
   const handleInput = (e) => {
     const { name, value } = e.target;
+
+    setError("");
+
     setForm((prev) => ({
       ...prev,
       [name]: value,
     }));
   };
 
-  const coinAmount = form.amount / btcData?.bitcoin?.usd;
+  const copyToClipboard = async () => {
+    if (!depositAddress) {
+      setError("No deposit address available. Please contact support.");
+      return;
+    }
 
-  const copyToClipboard = (e) => {
-    e.preventDefault();
-    const textToCopy = userWallet?.address;
-
-    navigator.clipboard
-      .writeText(textToCopy)
-      .then(() => {
-        setCopy(true);
-      })
-      .catch((err) => {
-        console.error("Failed to copy: ", err);
-      });
+    try {
+      await navigator.clipboard.writeText(depositAddress);
+      setCopy(true);
+    } catch (err) {
+      console.error("Failed to copy:", err);
+      setError("Unable to copy address. Please copy it manually.");
+    }
   };
 
   const handleDeposit = (e) => {
     e.preventDefault();
-    const data = {
-      amount: form.amount,
-      address: userWallet?.address,
-      coinType: "bitcoin",
-    };
-    dispatch(depositFunds(data));
+
+    if (depositLoading) return;
+
+    setError("");
+
+    if (!form.amount || !Number.isFinite(amount) || amount <= 0) {
+      setError("Please enter a valid deposit amount.");
+      return;
+    }
+
+    if (!activeWallet?._id) {
+      setError("No active wallet found. Please contact support.");
+      return;
+    }
+
+    dispatch(
+      depositFunds({
+        amount: amount,
+        walletId: activeWallet._id,
+      }),
+    );
   };
 
+  // Select active wallet
   useEffect(() => {
-    let timeout;
-    if (copy) {
-      timeout = 3000;
-      setTimeout(() => {
-        setCopy(false);
-      }, timeout);
+    if (userWallet && userWallet.length > 0) {
+      setActiveWallet(userWallet[0]);
     }
-    return () => clearTimeout(timeout);
-  }, [copy]);
+  }, [userWallet]);
 
+  // Fetch required data
   useEffect(() => {
     document.title = "CoinXtra - Deposit";
+
     if (accessToken) {
       dispatch(getUser());
       dispatch(getUserWallet());
@@ -89,110 +120,267 @@ const Deposit = () => {
     }
   }, [accessToken, dispatch]);
 
-  const formattedBalance = new Intl.NumberFormat("en-US", {
-    style: "decimal",
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  }).format(userWallet?.balance);
-  return (
-    <section className="min-h-screen bg-slate-100 w-full ">
-      <div className="flex min-h-full mt-[66px]">
-        <Sidebar />
-        <div className=" w-full lg:w-[80%] min-h-screen lg:customh gap-6 flex flex-col md:flex-row font-[Poppins] text-xs md:text-lg p-4">
-          <div className="w-full flex flex-col gap-4">
-            <div className="flex flex-col gap-1 p-4 bg-white rounded-xl shadow-lg">
-              <span className={styler.span}>
-                <TbPigMoney
-                  className={`${styler.icon} bg-green-100 text-green-500`}
-                />
-                <p
-                  className={`${styler.para} whitespace-nowrap text-xs md:text-sm`}
-                >
-                  available balance:{" "}
-                  <span className="font-semibold md:font-bold ">
-                    ${formattedBalance}
-                  </span>
-                </p>
-              </span>
-              <span className={styler.span}>
-                <IoWalletOutline
-                  className={`${styler.icon} bg-yellow-100 text-yellow-500`}
-                />
-                <p
-                  className={`${styler.para} whitespace-nowrap text-xs md:text-sm`}
-                >
-                  linked address: <span className="">{user?.bindAddress}</span>{" "}
-                </p>
-              </span>
-            </div>
-            <form
-              action=""
-              className="flex flex-col gap-4 bg-white  rounded-xl shadow-lg p-4"
-            >
-              <h3 className="border-l-4 border-yellow-500 px-1 font-bold">
-                Deposit
-              </h3>
+  // Copy feedback
+  useEffect(() => {
+    if (!copy) return;
 
-              <div className={styler.div}>
-                <label
-                  className={`${styler.label} bg-green-100 p-2 rounded-sm`}
-                  htmlFor=""
-                >
-                  deposit{" "}
-                  <span className="font-semibold text-xs">
-                    {form.amount} USD
-                  </span>{" "}
-                  to{" "}
-                  <span className="font-medium text-xs">
-                    {userWallet?.address}
-                  </span>
-                </label>
-                <span className="flex items-center gap-2">
-                  <input
-                    type="text"
-                    className={`${styler.input} w-full placeholder:text-slate-900 placeholder:font-medium`}
-                    placeholder={userWallet?.address}
-                    readOnly
-                  />
+    const timeout = setTimeout(() => {
+      setCopy(false);
+    }, 2500);
+
+    return () => clearTimeout(timeout);
+  }, [copy]);
+
+  // Error feedback
+  useEffect(() => {
+    if (!error) return;
+
+    const timeout = setTimeout(() => {
+      setError("");
+    }, 4000);
+
+    return () => clearTimeout(timeout);
+  }, [error]);
+
+  // Deposit success
+  useEffect(() => {
+    if (!depositSuccess) return;
+
+    const timeout = setTimeout(() => {
+      dispatch(resetDeposit());
+      dispatch(getUserWallet());
+    }, 3000);
+
+    return () => clearTimeout(timeout);
+  }, [depositSuccess, dispatch]);
+
+  return (
+    <section className="min-h-screen w-full bg-slate-50 font-[Poppins]">
+      <div className="flex min-h-screen pt-[70px]">
+        <Sidebar />
+
+        <main className="w-full min-w-0 p-4 md:p-6 lg:p-8 lg:ml-[250px] xl:ml-[270px] lg:w-[calc(100%-250px)] xl:w-[calc(100%-270px)]">
+          <div className="mx-auto max-w-7xl flex flex-col gap-7">
+            {/* Page Header */}
+            <div>
+              <h1 className="text-2xl md:text-3xl font-bold text-slate-900">
+                Deposit Funds
+              </h1>
+
+              <p className="text-sm text-slate-500 mt-1">
+                Fund your wallet and manage your deposit transactions.
+              </p>
+            </div>
+
+            {/* Wallet Overview */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+              {/* Available Balance */}
+              <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-5 md:p-6">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-sm text-slate-500 font-medium">
+                      Available Balance
+                    </p>
+
+                    <h2 className="text-2xl md:text-3xl font-bold text-slate-900 mt-3">
+                      ${formattedBalance}
+                    </h2>
+
+                    <p className="text-xs text-slate-400 mt-2">
+                      Current wallet balance
+                    </p>
+                  </div>
+
+                  <div className="w-14 h-14 rounded-2xl bg-green-50 flex items-center justify-center">
+                    <TbPigMoney className="text-green-600" size={30} />
+                  </div>
+                </div>
+              </div>
+
+              {/* Linked Wallet */}
+              <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-5 md:p-6">
+                <div className="flex items-center justify-between">
+                  <div className="min-w-0 flex-1">
+                    <p className="text-sm text-slate-500 font-medium">
+                      Linked Deposit Address
+                    </p>
+
+                    <div className="mt-3">
+                      <p className="text-sm font-semibold text-slate-800 break-all">
+                        {depositAddress || "No address available"}
+                      </p>
+                    </div>
+
+                    <p className="text-xs text-slate-400 mt-2">
+                      Your wallet deposit address
+                    </p>
+                  </div>
+
+                  <div className="w-14 h-14 rounded-2xl bg-yellow-50 flex items-center justify-center shrink-0 ml-3">
+                    <IoWalletOutline className="text-yellow-600" size={28} />
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Deposit Section */}
+            <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
+              {/* Deposit Form */}
+              <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-5 md:p-6">
+                <div className="flex items-center gap-3 mb-6">
+                  <div className="w-11 h-11 rounded-xl bg-yellow-50 text-yellow-600 flex items-center justify-center">
+                    <MdCurrencyBitcoin size={24} />
+                  </div>
+
+                  <div>
+                    <h3 className="font-semibold text-slate-800">
+                      Make a Deposit
+                    </h3>
+
+                    <p className="text-xs text-slate-400">
+                      Enter the amount you want to deposit.
+                    </p>
+                  </div>
+                </div>
+
+                <form onSubmit={handleDeposit} className="flex flex-col gap-5">
+                  {/* Deposit Address */}
+                  <div className="flex flex-col gap-2">
+                    <label className="text-sm font-medium text-slate-700">
+                      Deposit Address
+                    </label>
+
+                    <div className="flex items-center gap-2">
+                      <input
+                        type="text"
+                        value={depositAddress}
+                        readOnly
+                        placeholder="No deposit address available"
+                        className="w-full min-w-0 rounded-lg border border-slate-200 bg-slate-50 px-3 py-3 text-xs text-slate-600 outline-none"
+                      />
+
+                      <button
+                        type="button"
+                        onClick={copyToClipboard}
+                        disabled={!depositAddress}
+                        className="flex items-center justify-center gap-1 rounded-lg bg-slate-800 px-4 py-3 text-xs font-semibold text-white transition hover:bg-slate-700 disabled:opacity-50"
+                      >
+                        {copy ? (
+                          <>
+                            <MdCheckCircle size={17} />
+                            Copied
+                          </>
+                        ) : (
+                          <>
+                            <MdContentCopy size={16} />
+                            Copy
+                          </>
+                        )}
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Amount */}
+                  <div className="flex flex-col gap-2">
+                    <label
+                      htmlFor="amount"
+                      className="text-sm font-medium text-slate-700"
+                    >
+                      Deposit Amount (USD)
+                    </label>
+
+                    <div className="relative">
+                      <span className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 font-semibold">
+                        $
+                      </span>
+
+                      <input
+                        id="amount"
+                        type="number"
+                        name="amount"
+                        min="0.01"
+                        step="0.01"
+                        inputMode="decimal"
+                        placeholder="0.00"
+                        value={form.amount}
+                        onChange={handleInput}
+                        className="w-full rounded-lg border border-slate-200 bg-white py-3 pl-9 pr-4 text-sm font-medium text-slate-800 outline-none transition focus:border-yellow-500 focus:ring-2 focus:ring-yellow-100"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Conversion */}
+                  <div className="rounded-xl bg-slate-50 border border-slate-100 p-4">
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs text-slate-500">
+                        Estimated BTC Amount
+                      </span>
+
+                      <span className="text-sm font-bold text-slate-800">
+                        {formattedCoinAmount} BTC
+                      </span>
+                    </div>
+
+                    <div className="flex items-center justify-between mt-3">
+                      <span className="text-xs text-slate-500">
+                        BTC Exchange Rate
+                      </span>
+
+                      <span className="text-xs font-medium text-slate-700">
+                        {btcRate > 0
+                          ? `$${btcRate.toLocaleString("en-US")}`
+                          : "Loading..."}
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Information */}
+                  <div className="flex items-start gap-2 rounded-lg bg-blue-50 p-3 text-blue-700">
+                    <MdInfoOutline size={19} className="shrink-0 mt-0.5" />
+
+                    <p className="text-xs leading-5">
+                      Please ensure you send your funds to the correct deposit
+                      address. Verify the amount before proceeding.
+                    </p>
+                  </div>
+
+                  {/* Error */}
+                  {(error || depositError) && (
+                    <div className="rounded-lg bg-red-50 border border-red-100 p-3 text-sm text-red-600">
+                      {error || depositError}
+                    </div>
+                  )}
+
+                  {/* Success */}
+                  {depositSuccess && (
+                    <div className="flex items-center gap-2 rounded-lg bg-green-50 border border-green-100 p-3 text-sm text-green-700">
+                      <MdCheckCircle size={19} />
+                      Deposit request submitted successfully!
+                    </div>
+                  )}
+
+                  {/* Submit */}
                   <button
-                    onClick={copyToClipboard}
-                    className="bg-slate-400 text-white text-xs w-[15%] font-light py-3 px-3"
+                    type="submit"
+                    disabled={depositLoading || depositSuccess}
+                    className="w-full rounded-xl bg-yellow-500 py-3.5 text-sm font-semibold uppercase tracking-wide text-white shadow-sm transition hover:bg-yellow-600 disabled:cursor-not-allowed disabled:opacity-60"
                   >
-                    {!copy ? "Copy" : "Copied"}
+                    {depositLoading
+                      ? "Processing..."
+                      : depositSuccess
+                        ? "Deposit Submitted"
+                        : "Submit Deposit"}
                   </button>
-                </span>
+                </form>
               </div>
-              <div className={styler.div}>
-                <label className={styler.label} htmlFor="">
-                  amount
-                </label>
-                <input
-                  type="text"
-                  placeholder="Amount"
-                  className={styler.input}
-                  onChange={handleInput}
-                  value={form.amount}
-                  name="amount"
-                />
+
+              {/* Deposit History */}
+              <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-5 md:p-6 min-w-0">
+                <Deposithistory />
               </div>
-              <div className="flex justify-between items-center capitalize text-xs font-medium text-slate-400">
-                {/* <span>fees: ${fee}</span> */}
-                <span>
-                  Coin amount: {coinAmount?.toFixed(4) || `0.0000`} BTC
-                </span>
-              </div>
-              <button
-                onClick={handleDeposit}
-                className="text-white bg-yellow-500 border-none p-2 mt-5 font-semibold uppercase"
-              >
-                deposit
-              </button>
-            </form>
+            </div>
           </div>
-          <div className="w-full ">
-            <Deposithistory />
-          </div>
-        </div>
+        </main>
       </div>
     </section>
   );

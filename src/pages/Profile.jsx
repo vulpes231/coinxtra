@@ -4,13 +4,22 @@ import { useDispatch, useSelector } from "react-redux";
 import { getAccessToken } from "../utils/utils";
 import { getUser } from "../features/userSlice";
 import { userProfile } from "../assets";
-import { MdEditDocument, MdLocationOn, MdMail } from "react-icons/md";
-import { FaUserGroup } from "react-icons/fa6";
+
+import {
+  MdEditDocument,
+  MdLocationOn,
+  MdMail,
+  MdPhone,
+  MdVerifiedUser,
+  MdPerson,
+} from "react-icons/md";
+
 import { FaUserEdit } from "react-icons/fa";
 
 const styler = {
-  span: "flex items-center gap-2",
-  div: "bg-white p-6 rounded-xl shadow-lg w-full flex flex-col gap-4",
+  card: "bg-white rounded-2xl border border-slate-100 shadow-sm p-5 md:p-6 w-full",
+  heading: "flex items-center gap-2 text-base font-semibold text-slate-800",
+  icon: "flex items-center justify-center w-10 h-10 rounded-xl bg-yellow-50 text-yellow-600",
 };
 
 const Profile = () => {
@@ -21,79 +30,171 @@ const Profile = () => {
 
   const [editModal, setEditModal] = useState(false);
 
-  const handleEditModal = () => {
-    setEditModal(true);
-  };
-
-  const closeEditModal = () => {
-    setEditModal(false);
-  };
+  const handleEditModal = () => setEditModal(true);
+  const closeEditModal = () => setEditModal(false);
 
   useEffect(() => {
     if (accessToken) {
       dispatch(getUser());
     }
-  }, [accessToken]);
+  }, [dispatch, accessToken]);
 
   useEffect(() => {
     document.title = "CoinXtra - Profile";
   }, []);
+
+  const fullName = `${user?.firstName || ""} ${user?.lastName || ""}`.trim();
+
+  const address = [
+    user?.address?.street,
+    user?.address?.city,
+    user?.address?.state,
+    user?.address?.country,
+  ]
+    .filter(Boolean)
+    .join(", ");
+
   return (
-    <section className="min-h-screen bg-slate-100 w-full p-4 lg:p-0">
-      <div className="flex min-h-full mt-[66px]">
+    <section className="min-h-screen w-full bg-slate-50 font-[Poppins]">
+      <div className="flex min-h-screen pt-[66px]">
         <Sidebar />
-        <div className="w-full lg:w-[80%] min-h-screen lg:customh flex flex-col gap-6 p-4">
-          <div className=" bg-white p-6 rounded-xl shadow-lg w-full md:w-[50%]">
-            <h3 className="border-l-4 border-yellow-500 px-1 font-bold">
-              User Profile
-            </h3>
-            <div className="flex items-center gap-4 mt-3">
-              <figure>
-                <img src={userProfile} alt="" width={120} />
-              </figure>
-              <div className="flex flex-col gap-2">
-                <span className={styler.span}>
-                  <FaUserGroup />
-                  <h3 className="capitalize font-semibold text-lg">
-                    {user.fullname}
-                  </h3>
-                </span>
-                <span className={styler.span}>
-                  <MdMail />
-                  <p className="text-sm font-light">{user.email}</p>
-                </span>
-                <span className={styler.span}>
-                  <MdLocationOn />
-                  <p className="text-sm font-light whitespace-nowrap">
-                    {user.homeAddress}
-                  </p>
-                </span>
+
+        <main className="flex-1 min-w-0 w-full p-4 md:p-6 lg:p-8 lg:ml-[250px] xl:ml-[270px] lg:w-[calc(100%-250px)] xl:w-[calc(100%-270px)]">
+          <div className="mx-auto max-w-7xl flex flex-col gap-7">
+            {/* Page Header */}
+            <div>
+              <h1 className="text-2xl md:text-3xl font-bold text-slate-900">
+                My Profile
+              </h1>
+              <p className="text-sm text-slate-500 mt-1">
+                Manage your personal information and account settings.
+              </p>
+            </div>
+
+            {/* Profile Overview */}
+            <div className={`${styler.card} overflow-hidden`}>
+              <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
+                <div className="flex flex-col sm:flex-row sm:items-center gap-5">
+                  {/* Avatar */}
+                  <div className="relative w-fit">
+                    <div className="w-24 h-24 rounded-2xl bg-yellow-50 border border-yellow-100 flex items-center justify-center overflow-hidden">
+                      <img
+                        src={userProfile}
+                        alt="User profile"
+                        className="w-full h-full object-cover"
+                      />
+                    </div>
+
+                    <span className="absolute -bottom-2 -right-2 bg-white rounded-full p-1 shadow">
+                      <MdVerifiedUser className="text-green-500" size={20} />
+                    </span>
+                  </div>
+
+                  {/* User Details */}
+                  <div className="flex flex-col gap-2">
+                    <div>
+                      <h2 className="text-xl font-bold capitalize text-slate-900">
+                        {fullName || "Loading profile..."}
+                      </h2>
+
+                      <p className="text-xs text-slate-400 mt-1">
+                        Account Profile
+                      </p>
+                    </div>
+
+                    <div className="flex flex-col gap-2">
+                      <span className="flex items-center gap-2 text-sm text-slate-500">
+                        <MdMail className="text-yellow-600" size={18} />
+                        {user?.email || "No email provided"}
+                      </span>
+
+                      <span className="flex items-center gap-2 text-sm text-slate-500">
+                        <MdPhone className="text-yellow-600" size={18} />
+                        {user?.phone || "No phone number provided"}
+                      </span>
+
+                      {address && (
+                        <span className="flex items-center gap-2 text-sm text-slate-500">
+                          <MdLocationOn
+                            className="text-yellow-600 shrink-0"
+                            size={18}
+                          />
+                          {address}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Edit Button */}
                 <button
                   onClick={handleEditModal}
-                  className="bg-yellow-500 text-white px-4 py-2 font-medium flex items-center w-[150px] whitespace-nowrap gap-2 rounded-md shadow-lg"
+                  className="flex items-center justify-center gap-2 bg-yellow-500 hover:bg-yellow-600 text-white px-5 py-3 rounded-xl text-sm font-semibold transition shadow-sm w-full md:w-auto"
                 >
-                  <FaUserEdit />
-                  <span>Edit profile</span>
+                  <FaUserEdit size={17} />
+                  Edit Profile
                 </button>
               </div>
             </div>
-          </div>
-          <div className="flex flex-col gap-6 md:flex-row">
-            <div className={styler.div}>
-              <h3 className="border-l-4 border-yellow-500 px-1 font-bold capitalize">
-                change password
-              </h3>
-              <Changepass />
+
+            {/* Account Settings */}
+            <div>
+              <div className="mb-4">
+                <h2 className="text-lg font-bold text-slate-800">
+                  Account Settings
+                </h2>
+                <p className="text-sm text-slate-500 mt-1">
+                  Manage your account security and wallet.
+                </p>
+              </div>
+
+              <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
+                {/* Change Password */}
+                <div className={styler.card}>
+                  <div className="flex items-center gap-3 mb-6">
+                    <div className={styler.icon}>
+                      <MdEditDocument size={21} />
+                    </div>
+
+                    <div>
+                      <h3 className="font-semibold text-slate-800">
+                        Security Settings
+                      </h3>
+                      <p className="text-xs text-slate-400">
+                        Update your account password
+                      </p>
+                    </div>
+                  </div>
+
+                  <Changepass />
+                </div>
+
+                {/* Top Up */}
+                <div className={styler.card}>
+                  <div className="flex items-center gap-3 mb-6">
+                    <div className={styler.icon}>
+                      <MdLocationOn size={21} />
+                    </div>
+
+                    <div>
+                      <h3 className="font-semibold text-slate-800">
+                        Wallet Funding
+                      </h3>
+                      <p className="text-xs text-slate-400">
+                        Add funds to your wallet
+                      </p>
+                    </div>
+                  </div>
+
+                  <Topup user={user} />
+                </div>
+              </div>
             </div>
-            <div className={styler.div}>
-              <h3 className="border-l-4 border-yellow-500 px-1 font-bold capitalize">
-                top up
-              </h3>
-              <Topup user={user} />
-            </div>
           </div>
-        </div>
-        {editModal && <Editmodal close={closeEditModal} />}
+        </main>
+
+        {/* Edit Profile Modal */}
+        {editModal && <Editmodal close={closeEditModal} user={user} />}
       </div>
     </section>
   );

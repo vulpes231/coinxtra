@@ -24,7 +24,10 @@ const Dashboard = () => {
     <section className="min-h-screen bg-slate-100 w-full mb-10 ">
       <div className="flex min-h-full mt-[66px]">
         <Sidebar />
-        <Dashcontent user={user} />
+
+        <main className="flex-1 min-w-0 w-full p-4 md:p-6 lg:p-8 lg:ml-[250px] xl:ml-[270px] lg:w-[calc(100%-250px)] xl:w-[calc(100%-270px)]">
+          <Dashcontent user={user} />
+        </main>
       </div>
     </section>
   );

@@ -23,7 +23,7 @@ const initialState = {
 export const withdrawFunds = createAsyncThunk(
   "trnx/withdrawFunds",
   async (formData) => {
-    const url = `${liveServer}/transaction/withdraw`;
+    const url = `${devServer}/transaction/withdraw`;
     const accessToken = getAccessToken();
     try {
       const response = axios.post(url, formData, {
@@ -36,13 +36,13 @@ export const withdrawFunds = createAsyncThunk(
     } catch (error) {
       sendError(error);
     }
-  }
+  },
 );
 
 export const depositFunds = createAsyncThunk(
   "trnx/depositFunds",
   async (formData) => {
-    const url = `${liveServer}/transaction/deposit`;
+    const url = `${devServer}/transaction/deposit`;
     const accessToken = getAccessToken();
     try {
       const response = axios.post(url, formData, {
@@ -55,11 +55,11 @@ export const depositFunds = createAsyncThunk(
     } catch (error) {
       sendError(error);
     }
-  }
+  },
 );
 
 export const getUserTrnxs = createAsyncThunk("trnx/getUserTrnxs", async () => {
-  const url = `${liveServer}/transaction`;
+  const url = `${devServer}/transaction`;
   const accessToken = getAccessToken();
   try {
     const response = await axios.get(url, {

@@ -11,7 +11,7 @@ const initialState = {
 export const registerUser = createAsyncThunk(
   "register/registerUser",
   async (formData) => {
-    const url = `${liveServer}/signup`;
+    const url = `${devServer}/signup`;
     try {
       const response = await axios.post(url, formData, {
         headers: {
@@ -24,7 +24,7 @@ export const registerUser = createAsyncThunk(
       sendError(error);
       throw error;
     }
-  }
+  },
 );
 
 const registerSlice = createSlice({
