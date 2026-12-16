@@ -58,7 +58,7 @@ const Sidebar = () => {
   useEffect(() => {
     if (loggedOut) {
       // sessionStorage.clear();
-      localStorage.clear();
+      sessionStorage.clear();
 
       dispatch(resetLogout());
       dispatch(resetLogin());
