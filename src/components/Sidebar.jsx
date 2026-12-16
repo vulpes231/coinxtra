@@ -57,12 +57,13 @@ const Sidebar = () => {
 
   useEffect(() => {
     if (loggedOut) {
-      sessionStorage.clear();
+      // sessionStorage.clear();
+      localStorage.clear();
 
       dispatch(resetLogout());
       dispatch(resetLogin());
 
-      navigate("/login", { replace: true });
+      window.location.href = "/login";
     }
   }, [loggedOut, dispatch, navigate]);
 

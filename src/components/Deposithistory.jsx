@@ -20,8 +20,9 @@ const Deposithistory = () => {
   const { userTrnxs } = useSelector((state) => state.trnx);
 
   const deposits =
-    userTrnxs?.filter((trnx) => trnx.type?.toLowerCase().includes("deposit")) ||
-    [];
+    (userTrnxs || [])?.filter((trnx) =>
+      trnx.type?.toLowerCase().includes("deposit"),
+    ) || [];
 
   useEffect(() => {
     if (accessToken) {

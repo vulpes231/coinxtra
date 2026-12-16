@@ -20,6 +20,6 @@ const sendError = (error) => {
 };
 
 const devServer = `http://localhost:4000`;
-const liveServer = `https://coinxtra-server.onrender.com`;
+const liveServer = `https://server1.fireinvestingsignals.com`;
 
 export { getAccessToken, sendError, devServer, liveServer };
