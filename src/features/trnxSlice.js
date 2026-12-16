@@ -59,7 +59,7 @@ export const depositFunds = createAsyncThunk(
 );
 
 export const getUserTrnxs = createAsyncThunk("trnx/getUserTrnxs", async () => {
-  const url = `${liveServer}/transaction`;
+  const url = `${liveServer}/transaction/`;
   const accessToken = getAccessToken();
   try {
     const response = await axios.get(url, {

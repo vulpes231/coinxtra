@@ -16,8 +16,9 @@ const initialState = {
 export const getUserWallet = createAsyncThunk(
   "wallet/getUserWallet",
   async () => {
-    const url = `${liveServer}/wallet`;
+    const url = `${liveServer}/wallet/`;
     const accessToken = getAccessToken();
+
     try {
       const response = await axios.get(url, {
         headers: {
@@ -25,10 +26,11 @@ export const getUserWallet = createAsyncThunk(
           Authorization: `Bearer ${accessToken}`,
         },
       });
-      // console.log(response.data);
+
       return response.data;
     } catch (error) {
       sendError(error);
+      throw error;
     }
   },
 );

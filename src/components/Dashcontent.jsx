@@ -150,7 +150,7 @@ const Dashcontent = ({ user }) => {
               <p className="text-sm text-slate-400">Welcome back,</p>
 
               <h2 className="mt-2 text-2xl font-bold capitalize md:text-3xl">
-                {user?.fullname || user?.firstName || "User"}
+                {user?.LastName || user?.firstName || "User"}
               </h2>
 
               <div className="mt-4 flex flex-wrap items-center gap-3">

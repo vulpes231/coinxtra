@@ -175,7 +175,7 @@ const Deposithistory = () => {
                     {/* Date */}
                     <td className="px-4 py-4">
                       <p className="text-xs text-slate-500 whitespace-nowrap">
-                        {formatDate(trnx.createdAt || trnx.date)}
+                        {formatDate(trnx.dateCreated || trnx.createdAt)}
                       </p>
                     </td>
 
